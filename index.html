@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מילון ההרפתקאות שלי · My A-Z Word Adventure</title>
+<meta name="theme-color" content="#d86351">
+<link rel="icon" href="img/hero.webp">
+<link rel="apple-touch-icon" href="img/hero.webp">
+<style>
+:root{--ink:#253b4a;--muted:#69808b;--bg:#fbf7f2;--card:#fff;--accent:#d86351;--teal:#298c87}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Rubik","Segoe UI","Arial Hebrew",Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+.en{direction:ltr;unicode-bidi:isolate;font-family:"Nunito","Segoe UI",Arial,sans-serif}
+header{background:#fff;padding:14px 16px 10px;box-shadow:0 1px 0 #eee;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:12px}
+.top img{width:56px;height:56px;object-fit:contain}
+.top h1{font-size:20px;margin:0;line-height:1.15}
+.top .sub{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.5px}
+.hello{font-size:13px;color:var(--muted);margin-top:2px}
+.hello b{color:var(--ink)}
+.search{margin-top:10px;display:flex;gap:8px}
+.search input{flex:1;font-size:17px;padding:11px 14px;border:2px solid #e6dfd6;border-radius:14px;outline:none;background:#fffdfa}
+.search input:focus{border-color:var(--teal)}
+.letters{display:flex;gap:4px;overflow-x:auto;padding:10px 0 2px;direction:ltr;scrollbar-width:none}
+.letters::-webkit-scrollbar{display:none}
+.letters button{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:0;background:#f0ebe4;color:var(--ink);font-weight:800;font-size:15px;cursor:pointer}
+.letters button.on{background:var(--ink);color:#fff}
+.letters button.all{width:auto;padding:0 12px;border-radius:17px;font-size:13px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:2px solid var(--c);color:var(--c);background:#fff;border-radius:16px;padding:5px 11px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--c);color:#fff}
+main{padding:12px 14px 110px;max-width:980px;margin:0 auto}
+.lethead{display:flex;align-items:center;gap:16px;background:#fff;border-radius:22px;padding:14px 18px;margin-bottom:14px;border:2px solid #f1e9df}
+.lethead .big{font-size:64px;font-weight:900;line-height:1;direction:ltr}
+.lethead .info{font-size:15px;line-height:1.6}
+.lethead .snd{font-size:22px;font-weight:800;direction:ltr;display:inline-block}
+.count{font-size:13px;color:var(--muted);margin:0 2px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{background:var(--card);border:2.5px solid var(--c);border-radius:18px;padding:9px 12px 10px;cursor:pointer;position:relative;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .12s}
+.card:active{transform:scale(.97)}
+.card .cat{font-size:11px;color:var(--ink);opacity:.8}
+.card .w{font-size:23px;font-weight:800;direction:ltr;text-align:left;margin:4px 0;word-break:break-word}
+.card .w span{color:var(--c)}
+.card .he{font-size:14px}
+.card img{position:absolute;right:10px;top:24px;width:42px;height:42px;object-fit:contain}
+.card.pic .w{padding-right:46px;font-size:21px}
+.card .num{position:absolute;left:10px;top:8px;font-weight:800;color:#176c73;font-size:18px}
+.card .badge{position:absolute;left:8px;bottom:8px;font-size:15px}
+.card.mine{border-style:dashed}
+.empty{text-align:center;color:var(--muted);padding:40px 10px;font-size:16px}
+.fab{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;border:0;border-radius:30px;padding:15px 26px;font-size:18px;font-weight:800;box-shadow:0 6px 18px rgba(216,99,81,.4);cursor:pointer;z-index:6}
+.menu{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));right:16px;width:46px;height:46px;border-radius:50%;border:0;background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.15);font-size:22px;cursor:pointer;z-index:6}
+.sheet{position:fixed;inset:0;background:rgba(37,59,74,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet.open{display:flex}
+.panel{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));animation:up .2s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.close{float:left;border:0;background:#f0ebe4;border-radius:50%;width:36px;height:36px;font-size:18px;cursor:pointer}
+.d-word{font-size:44px;font-weight:900;direction:ltr;text-align:left;margin:6px 0 2px}
+.d-word span{color:var(--c)}
+.d-he{font-size:22px;margin-bottom:8px}
+.d-img{display:block;width:150px;height:150px;object-fit:contain;margin:6px auto}
+.d-cats{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.d-cats .chip{cursor:default}
+.btn{border:0;border-radius:14px;padding:11px 16px;font-size:16px;font-weight:700;cursor:pointer;background:#f0ebe4;color:var(--ink)}
+.btn.p{background:var(--teal);color:#fff}
+.btn.r{background:#fbe9e6;color:#b4432f}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.video{position:relative;width:100%;aspect-ratio:9/16;max-height:62vh;margin:12px auto 0;border-radius:16px;overflow:hidden;background:#000}
+.video.wide{aspect-ratio:16/9}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+label{display:block;font-weight:700;margin:14px 0 6px;font-size:15px}
+.f{width:100%;font-size:17px;padding:11px 13px;border:2px solid #e6dfd6;border-radius:12px;outline:none;background:#fffdfa;font-family:inherit}
+.f:focus{border-color:var(--teal)}
+.catpick{display:flex;flex-wrap:wrap;gap:6px}
+.hint{font-size:12.5px;color:var(--muted);margin-top:5px}
+.preview{width:90px;height:90px;object-fit:contain;border-radius:12px;border:2px dashed #ddd;display:none;margin-top:8px}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;z-index:20;display:none}
+.key{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.key div{border:2px solid var(--c);border-radius:12px;padding:6px 9px;font-size:13px}
+.key b{color:var(--c);display:block}
+@media(min-width:700px){.panel{border-radius:24px;margin-bottom:5vh}.sheet{align-items:center}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <img src="img/hero.webp" alt="">
+    <div>
+      <h1>מילון ההרפתקאות שלי</h1>
+      <div class="sub en">MY A-Z WORD ADVENTURE</div>
+      <div class="hello" id="hello"></div>
+    </div>
+  </div>
+  <div class="search"><input id="q" type="search" placeholder="🔍 חיפוש מילה באנגלית או בעברית" autocomplete="off"></div>
+  <div class="letters" id="letters"></div>
+  <div class="chips" id="chips"></div>
+</header>
+<main>
+  <div id="lethead"></div>
+  <div class="count" id="count"></div>
+  <div class="grid" id="grid"></div>
+</main>
+<button class="fab" id="addBtn">＋ הוספת מילה</button>
+<button class="menu" id="menuBtn" aria-label="הגדרות">⚙️</button>
+
+<div class="sheet" id="detail"><div class="panel" id="detailPanel"></div></div>
+<div class="sheet" id="form"><div class="panel">
+  <button class="close" data-close>✕</button>
+  <h2 id="formTitle" style="margin:4px 0 6px">מילה חדשה למילון שלי</h2>
+  <label>המילה באנגלית</label>
+  <input class="f en" id="fEn" placeholder="e.g. rainbow" autocapitalize="off" autocomplete="off">
+  <label>התרגום לעברית</label>
+  <input class="f" id="fHe" placeholder="למשל: קשת בענן">
+  <label>הנושא (אפשר לבחור עד שניים)</label>
+  <div class="catpick" id="fCats"></div>
+  <label>תמונה (לא חובה)</label>
+  <input type="file" accept="image/*" id="fImg">
+  <img class="preview" id="fPrev" alt="">
+  <label>קישור לסרטון (לא חובה)</label>
+  <input class="f en" id="fVid" placeholder="https://youtube.com/... או facebook.com/..." autocomplete="off">
+  <div class="row"><button class="btn p" id="fSave">שמירה במילון</button><button class="btn" data-close>ביטול</button></div>
+</div></div>
+<div class="sheet" id="settings"><div class="panel">
+  <button class="close" data-close>✕</button>
+  <h2 style="margin:4px 0">המילון שלי</h2>
+  <label>השם שלי</label>
+  <input class="f" id="sName" placeholder="השם שלך">
+  <div class="row"><button class="btn p" id="sSave">שמירה</button></div>
+  <label>גיבוי</label>
+  <div class="hint">המילים שהוספת נשמרות במכשיר הזה. כדאי לשמור גיבוי, ואפשר לטעון אותו במכשיר אחר.</div>
+  <div class="row"><button class="btn" id="exp">⬇️ שמירת גיבוי</button><button class="btn" id="impBtn">⬆️ טעינת גיבוי</button><input type="file" id="imp" accept=".json,application/json" hidden></div>
+  <label>מפתח הצבעים</label>
+  <div class="key" id="key"></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+const D=window.DICT, CATS=D.cats, LET=D.letters;
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem('dict.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('dict.'+k,JSON.stringify(v))}catch(e){toast('אין מקום לשמירה במכשיר')}}};
+let mine=LS.get('mine',[]), myVideos=LS.get('videos',{});
+let state={q:'',letter:null,cat:null,mineOnly:false};
+const $=s=>document.querySelector(s);
+const plain=s=>String(s||'').replace(/[\u0591-\u05C7]/g,'');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200)}
+function color(w){return (CATS[w.cats[0]]||{}).color||'#457db9'}
+function all(){return D.words.map(w=>({...w,base:true})).concat(mine.map(w=>({...w,mine:true}))).sort((a,b)=>a.en.toLowerCase().localeCompare(b.en.toLowerCase()))}
+function hello(){const n=LS.get('name','');$('#hello').innerHTML=n?`המילון של <b>${esc(n)}</b> · ${mine.length} מילים שהוספתי`:'<a href="#" id="setName" style="color:var(--teal)">הוסיפו את השם שלכם</a>';const s=$('#setName');if(s)s.onclick=e=>{e.preventDefault();openSettings()}}
+function buildBars(){
+  const L=$('#letters');L.innerHTML='';
+  const a=document.createElement('button');a.className='all'+(state.letter?'':' on');a.textContent='הכול';a.onclick=()=>{state.letter=null;render()};L.appendChild(a);
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(c=>{const b=document.createElement('button');b.textContent=c;if(state.letter===c)b.className='on';b.onclick=()=>{state.letter=state.letter===c?null:c;render();window.scrollTo({top:0,behavior:'smooth'})};L.appendChild(b)});
+  const C=$('#chips');C.innerHTML='';
+  const m=document.createElement('button');m.className='chip'+(state.mineOnly?' on':'');m.style.setProperty('--c','#d86351');m.textContent='⭐ המילים שלי';m.onclick=()=>{state.mineOnly=!state.mineOnly;render()};C.appendChild(m);
+  Object.entries(CATS).forEach(([he,c])=>{const b=document.createElement('button');b.className='chip'+(state.cat===he?' on':'');b.style.setProperty('--c',c.color);b.textContent=he;b.onclick=()=>{state.cat=state.cat===he?null:he;render()};C.appendChild(b)});
+}
+function wordHTML(en,c){return `<span>${esc(en[0])}</span>${esc(en.slice(1))}`}
+function hasVideo(w){return !!(myVideos[w.en.toLowerCase()]||(D.videos||{})[w.en.toLowerCase()]||w.video)}
+function render(){
+  buildBars();hello();
+  const q=state.q.trim().toLowerCase();
+  let list=all().filter(w=>{
+    if(!q&&state.letter&&w.en[0].toUpperCase()!==state.letter)return false;
+    if(state.cat&&!w.cats.includes(state.cat))return false;
+    if(state.mineOnly&&!w.mine)return false;
+    if(q&&!(w.en.toLowerCase().includes(q)||plain(w.he).includes(plain(state.q.trim()))))return false;
+    return true});
+  if(q)list.sort((a,b)=>(b.en.toLowerCase().startsWith(q))-(a.en.toLowerCase().startsWith(q)));
+  const lh=$('#lethead');
+  if(state.letter&&LET[state.letter]&&!q){const l=LET[state.letter];lh.innerHTML=`<div class="lethead"><div class="big" style="color:${l.color}">${state.letter}${state.letter.toLowerCase()}</div><div class="info">שם האות: <b>${esc(l.name)}</b> <span class="en" style="color:${l.color}">(${esc(l.latin)})</span><br>הצליל בדוגמה: <span class="snd" style="color:${l.color}">${esc(l.sound)}</span> <b class="en">${esc(l.example)}</b> <button class="btn" style="padding:4px 10px;font-size:14px" onclick="say('${esc(l.example)}')">🔊</button></div></div>`}else lh.innerHTML='';
+  $('#count').textContent=list.length?`${list.length} מילים`:'';
+  const g=$('#grid');
+  if(!list.length){g.innerHTML=`<div class="empty" style="grid-column:1/-1">לא מצאתי את המילה הזאת 🧐<br><br><button class="btn p" onclick="openForm(null,'${esc(state.q.trim())}')">להוסיף אותה למילון שלי?</button></div>`;return}
+  g.innerHTML=list.map((w,i)=>{const c=color(w);const pic=w.img?`<img src="${esc(w.img)}" alt="" loading="lazy">`:(w.num?`<div class="num en">${esc(w.num)}</div>`:'');
+    return `<div class="card${w.mine?' mine':''}${w.img?' pic':''}" style="--c:${c}" data-i="${i}"><div class="cat">${esc(w.cats.join(' + '))}</div>${pic}<div class="w">${wordHTML(w.en)}</div><div class="he">${esc(w.he)}</div>${w.mine?'<div class="badge">⭐</div>':''}${hasVideo(w)&&!w.mine?'<div class="badge">🎬</div>':''}${hasVideo(w)&&w.mine?'<div class="badge" style="left:30px">🎬</div>':''}</div>`}).join('');
+  g.querySelectorAll('.card').forEach(el=>el.onclick=()=>openDetail(list[+el.dataset.i]));
+}
+let voice=null;function pickVoice(){const v=speechSynthesis.getVoices();voice=v.find(x=>/en[-_]US/i.test(x.lang)&&/Samantha|Google|Female/i.test(x.name))||v.find(x=>/en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function say(t){if(!('speechSynthesis' in window))return toast('אין הקראה בדפדפן הזה');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.8;if(voice)u.voice=voice;speechSynthesis.speak(u)}
+function videoEmbed(url){
+  if(!url)return'';
+  let m=url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
+  if(m){const short=/shorts/.test(url);return `<div class="video${short?'':' wide'}"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}?rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`}
+  return `<div class="row"><a class="btn p" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none">🎬 לצפייה בסרטון</a></div>`;
+}
+function openDetail(w){
+  const c=color(w), key=w.en.toLowerCase();
+  const vid=myVideos[key]||(D.videos||{})[key]||w.video||'';
+  const P=$('#detailPanel');
+  P.innerHTML=`<button class="close" data-close>✕</button>
+  <div class="d-word" style="--c:${c}">${wordHTML(w.en)}</div>
+  <div class="d-he">${esc(w.he)}</div>
+  ${w.img?`<img class="d-img" src="${esc(w.img)}" alt="">`:''}
+  <div class="d-cats">${w.cats.map(x=>`<span class="chip on" style="--c:${(CATS[x]||{}).color||c}">${esc(x)} · <span class="en">${esc((CATS[x]||{}).en||'')}</span></span>`).join('')}</div>
+  <div class="row"><button class="btn p" id="dSay">🔊 שמעו את המילה</button><button class="btn" id="dSpell">🔤 איות</button></div>
+  ${videoEmbed(vid)}
+  <div class="row">${w.mine?'<button class="btn" id="dEdit">✏️ עריכה</button><button class="btn r" id="dDel">🗑️ מחיקה</button>':`<button class="btn" id="dVid">${myVideos[key]?'🎬 החלפת סרטון':'🎬 הוספת סרטון'}</button>`}</div>`;
+  $('#dSay').onclick=()=>say(w.en);
+  $('#dSpell').onclick=()=>say(w.en.split('').filter(ch=>ch.trim()).join(', ')+'. '+w.en);
+  if(w.mine){$('#dEdit').onclick=()=>{close('#detail');openForm(w)};$('#dDel').onclick=()=>{if(confirm('למחוק את המילה '+w.en+'?')){mine=mine.filter(x=>x.id!==w.id);LS.set('mine',mine);close('#detail');render();toast('המילה נמחקה')}}}
+  else $('#dVid').onclick=()=>{const u=prompt('הדביקו קישור לסרטון (יוטיוב או פייסבוק):',myVideos[key]||'');if(u===null)return;if(u.trim())myVideos[key]=u.trim();else delete myVideos[key];LS.set('videos',myVideos);openDetail(w);render()};
+  open('#detail');
+}
+function open(s){$(s).classList.add('open');document.body.style.overflow='hidden'}
+function close(s){$(s).classList.remove('open');document.body.style.overflow='';if(s==='#detail')$('#detailPanel').innerHTML=''}
+document.querySelectorAll('.sheet').forEach(sh=>sh.addEventListener('click',e=>{if(e.target===sh||e.target.closest('[data-close]'))close('#'+sh.id)}));
+let editing=null,imgData=null,pickCats=[];
+function openForm(w,prefill){
+  editing=w;imgData=w?w.img||null:null;pickCats=w?[...w.cats]:[];
+  $('#formTitle').textContent=w?'עריכת מילה':'מילה חדשה למילון שלי';
+  const isEn=prefill&&/^[a-z]/i.test(prefill);
+  $('#fEn').value=w?w.en:(isEn?prefill:'');$('#fHe').value=w?w.he:(!isEn&&prefill?prefill:'');$('#fVid').value=w?w.video||'':'';$('#fImg').value='';
+  const pv=$('#fPrev');if(imgData){pv.src=imgData;pv.style.display='block'}else pv.style.display='none';
+  drawCats();open('#form');setTimeout(()=>$('#fEn').focus(),250);
+}
+function drawCats(){const F=$('#fCats');F.innerHTML='';Object.entries(CATS).forEach(([he,c])=>{const b=document.createElement('button');b.type='button';b.className='chip'+(pickCats.includes(he)?' on':'');b.style.setProperty('--c',c.color);b.textContent=he;b.onclick=()=>{if(pickCats.includes(he))pickCats=pickCats.filter(x=>x!==he);else{if(pickCats.length>=2)pickCats.shift();pickCats.push(he)}drawCats()};F.appendChild(b)})}
+$('#fImg').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,320/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=im.width*s;cv.height=im.height*s;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);imgData=cv.toDataURL('image/jpeg',.8);$('#fPrev').src=imgData;$('#fPrev').style.display='block'};im.src=r.result};r.readAsDataURL(f)};
+$('#fSave').onclick=()=>{
+  const en=$('#fEn').value.trim(), he=$('#fHe').value.trim(), video=$('#fVid').value.trim();
+  if(!/^[A-Za-z][A-Za-z '\-]*$/.test(en))return toast('כתבו את המילה באותיות באנגלית');
+  if(!he)return toast('חסר תרגום לעברית');
+  if(!pickCats.length)return toast('בחרו נושא למילה');
+  if(!editing&&all().some(w=>w.en.toLowerCase()===en.toLowerCase()))return toast('המילה הזאת כבר במילון 😊');
+  const w={id:editing?editing.id:Date.now(),en,he,cats:pickCats,img:imgData||undefined,video:video||undefined,added:editing?editing.added:new Date().toISOString().slice(0,10)};
+  if(editing)mine=mine.map(x=>x.id===w.id?w:x);else mine.push(w);
+  LS.set('mine',mine);close('#form');state.letter=en[0].toUpperCase();state.q='';$('#q').value='';render();toast(editing?'נשמר ✔️':'המילה נוספה למילון שלך! ⭐');
+};
+function openSettings(){$('#sName').value=LS.get('name','');$('#key').innerHTML=Object.entries(CATS).map(([he,c])=>`<div style="--c:${c.color}"><b>${esc(he)}</b><span class="en">${esc(c.en)}</span></div>`).join('');open('#settings')}
+$('#sSave').onclick=()=>{LS.set('name',$('#sName').value.trim());hello();toast('נשמר ✔️')};
+$('#exp').onclick=()=>{const blob=new Blob([JSON.stringify({name:LS.get('name',''),mine,videos:myVideos},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-dictionary-backup.json';a.click()};
+$('#impBtn').onclick=()=>$('#imp').click();
+$('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);const have=new Set(mine.map(w=>w.en.toLowerCase()));(o.mine||[]).forEach(w=>{if(!have.has(w.en.toLowerCase()))mine.push(w)});myVideos={...(o.videos||{}),...myVideos};if(o.name&&!LS.get('name',''))LS.set('name',o.name);LS.set('mine',mine);LS.set('videos',myVideos);render();toast('הגיבוי נטען ✔️')}catch(err){toast('הקובץ לא תקין')}})};
+$('#addBtn').onclick=()=>openForm(null,state.q.trim());
+$('#menuBtn').onclick=openSettings;
+$('#q').oninput=e=>{state.q=e.target.value;render()};
+render();
+</script>
+</body>
+</html>
