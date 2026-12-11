@@ -74,6 +74,12 @@ main{padding:12px 14px 110px;max-width:980px;margin:0 auto}
 .vcap{background:#111;color:#fff;border-radius:0 0 16px 16px;padding:12px 14px;text-align:center;line-height:1.25}
 .vcap .ce{font-size:30px;font-weight:800;letter-spacing:.5px;color:#ffd84d;direction:ltr}
 .vcap .ch{font-size:22px;font-weight:700;margin-top:4px}
+.vfs{display:block;width:100%;border:0;background:#2a2a2a;color:#fff;font-size:16px;font-weight:700;padding:10px;font-family:inherit;cursor:pointer}
+.vwrap.full{position:fixed;inset:0;z-index:9999;margin:0;background:#000;display:flex;flex-direction:column}
+.vwrap.full .video{flex:1;max-height:none;aspect-ratio:auto;border-radius:0}
+.vwrap.full .vcap{border-radius:0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+.vwrap.full .vcap .ce{font-size:40px}.vwrap.full .vcap .ch{font-size:28px}
+.vwrap.full .vfs{padding-top:calc(10px + env(safe-area-inset-top))}
 label{display:block;font-weight:700;margin:14px 0 6px;font-size:15px}
 .f{width:100%;font-size:17px;padding:11px 13px;border:2px solid #e6dfd6;border-radius:12px;outline:none;background:#fffdfa;font-family:inherit}
 .f:focus{border-color:var(--teal)}
@@ -185,11 +191,13 @@ function render(){
 let voice=null;function pickVoice(){const v=speechSynthesis.getVoices();voice=v.find(x=>/en[-_]US/i.test(x.lang)&&/Samantha|Google|Female/i.test(x.name))||v.find(x=>/en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))}
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 function say(t){if(!('speechSynthesis' in window))return toast('אין הקראה בדפדפן הזה');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.8;if(voice)u.voice=voice;speechSynthesis.speak(u)}
+document.addEventListener('click',e=>{if(e.target.closest('[data-close]'))document.body.style.overflow=''});
+function toggleFull(b){const v=b.closest('.vwrap');const on=v.classList.toggle('full');b.textContent=on?'✕ סגירת מסך מלא':'⛶ מסך מלא עם כתוביות';document.body.style.overflow=on?'hidden':''}
 function videoEmbed(url,w){
   const cap=w?`<div class="vcap"><div class="ce">${esc(w.en)}</div><div class="ch">${esc(w.he)}</div></div>`:'';
   if(!url)return'';
   let m=url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
-  if(m){const short=/shorts/.test(url);return `<div class="vwrap"><div class="video${short?'':' wide'}"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}?rel=0&playsinline=1&cc_load_policy=1&cc_lang_pref=he&hl=he" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>${cap}</div>`}
+  if(m){const short=/shorts/.test(url);return `<div class="vwrap"><button class="vfs" onclick="toggleFull(this)">⛶ מסך מלא עם כתוביות</button><div class="video${short?'':' wide'}"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}?rel=0&playsinline=1&fs=0&cc_load_policy=1&cc_lang_pref=he&hl=he" allow="autoplay; encrypted-media" webkit-playsinline playsinline></iframe></div>${cap}</div>`}
   return `<div class="row"><a class="btn p" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none">🎬 לצפייה בסרטון</a></div>`;
 }
 function openDetail(w){
