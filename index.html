@@ -70,6 +70,10 @@ main{padding:12px 14px 110px;max-width:980px;margin:0 auto}
 .video{position:relative;width:100%;aspect-ratio:9/16;max-height:62vh;margin:12px auto 0;border-radius:16px;overflow:hidden;background:#000}
 .video.wide{aspect-ratio:16/9}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vwrap{margin:12px auto 0}.vwrap .video{margin:0;border-radius:16px 16px 0 0}
+.vcap{background:#111;color:#fff;border-radius:0 0 16px 16px;padding:12px 14px;text-align:center;line-height:1.25}
+.vcap .ce{font-size:30px;font-weight:800;letter-spacing:.5px;color:#ffd84d;direction:ltr}
+.vcap .ch{font-size:22px;font-weight:700;margin-top:4px}
 label{display:block;font-weight:700;margin:14px 0 6px;font-size:15px}
 .f{width:100%;font-size:17px;padding:11px 13px;border:2px solid #e6dfd6;border-radius:12px;outline:none;background:#fffdfa;font-family:inherit}
 .f:focus{border-color:var(--teal)}
@@ -181,10 +185,11 @@ function render(){
 let voice=null;function pickVoice(){const v=speechSynthesis.getVoices();voice=v.find(x=>/en[-_]US/i.test(x.lang)&&/Samantha|Google|Female/i.test(x.name))||v.find(x=>/en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))}
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 function say(t){if(!('speechSynthesis' in window))return toast('אין הקראה בדפדפן הזה');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.8;if(voice)u.voice=voice;speechSynthesis.speak(u)}
-function videoEmbed(url){
+function videoEmbed(url,w){
+  const cap=w?`<div class="vcap"><div class="ce">${esc(w.en)}</div><div class="ch">${esc(w.he)}</div></div>`:'';
   if(!url)return'';
   let m=url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
-  if(m){const short=/shorts/.test(url);return `<div class="video${short?'':' wide'}"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}?rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`}
+  if(m){const short=/shorts/.test(url);return `<div class="vwrap"><div class="video${short?'':' wide'}"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}?rel=0&playsinline=1&cc_load_policy=1&cc_lang_pref=he&hl=he" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>${cap}</div>`}
   return `<div class="row"><a class="btn p" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none">🎬 לצפייה בסרטון</a></div>`;
 }
 function openDetail(w){
@@ -197,7 +202,7 @@ function openDetail(w){
   ${w.img?`<img class="d-img" src="${esc(w.img)}" alt="">`:''}
   <div class="d-cats">${w.cats.map(x=>`<span class="chip on" style="--c:${(CATS[x]||{}).color||c}">${esc(x)} · <span class="en">${esc((CATS[x]||{}).en||'')}</span></span>`).join('')}</div>
   <div class="row"><button class="btn p" id="dSay">🔊 שמעו את המילה</button><button class="btn" id="dSpell">🔤 איות</button></div>
-  ${videoEmbed(vid)}
+  ${videoEmbed(vid,w)}
   <div class="row">${w.mine?'<button class="btn" id="dEdit">✏️ עריכה</button><button class="btn r" id="dDel">🗑️ מחיקה</button>':`<button class="btn" id="dVid">${myVideos[key]?'🎬 החלפת סרטון':'🎬 הוספת סרטון'}</button>`}</div>`;
   $('#dSay').onclick=()=>say(w.en);
   $('#dSpell').onclick=()=>say(w.en.split('').filter(ch=>ch.trim()).join(', ')+'. '+w.en);
