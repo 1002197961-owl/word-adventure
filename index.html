@@ -91,6 +91,14 @@ label{display:block;font-weight:700;margin:14px 0 6px;font-size:15px}
 .key div{border:2px solid var(--c);border-radius:12px;padding:6px 9px;font-size:13px}
 .key b{color:var(--c);display:block}
 @media(min-width:700px){.panel{border-radius:24px;margin-bottom:5vh}.sheet{align-items:center}}
+button:disabled{opacity:.55;cursor:not-allowed}
+.suggestion-panel h2{margin:4px 0 12px}
+.suggestion-panel p{line-height:1.6}
+.suggestion-panel summary{cursor:pointer;font-weight:700;margin:12px 0}
+.suggestion-panel .chip{min-height:38px}
+.suggestion-panel .row .btn{min-height:44px}
+.suggestion-error{color:#b4432f;font-weight:700}
+.suggestion-panel :focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -147,9 +155,10 @@ label{display:block;font-weight:700;margin:14px 0 6px;font-size:15px}
 <div class="toast" id="toast"></div>
 
 <script src="data.js"></script>
+<script src="word-lookup.js?v=1"></script>
 <script>
 const D=window.DICT, CATS=D.cats, LET=D.letters;
-const LS={get(k,d){try{return JSON.parse(localStorage.getItem('dict.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('dict.'+k,JSON.stringify(v))}catch(e){toast('אין מקום לשמירה במכשיר')}}};
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem('dict.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('dict.'+k,JSON.stringify(v));return true}catch(e){toast('אין מקום לשמירה במכשיר');return false}}};
 let mine=LS.get('mine',[]), myVideos=LS.get('videos',{});
 let state={q:'',letter:null,cat:null,mineOnly:false};
 const $=s=>document.querySelector(s);
@@ -183,7 +192,14 @@ function render(){
   if(state.letter&&LET[state.letter]&&!q){const l=LET[state.letter];lh.innerHTML=`<div class="lethead"><div class="big" style="color:${l.color}">${state.letter}${state.letter.toLowerCase()}</div><div class="info">שם האות: <b>${esc(l.name)}</b> <span class="en" style="color:${l.color}">(${esc(l.latin)})</span><br>הצליל בדוגמה: <span class="snd" style="color:${l.color}">${esc(l.sound)}</span> <b class="en">${esc(l.example)}</b> <button class="btn" style="padding:4px 10px;font-size:14px" onclick="say('${esc(l.example)}')">🔊</button></div></div>`}else lh.innerHTML='';
   $('#count').textContent=list.length?`${list.length} מילים`:'';
   const g=$('#grid');
-  if(!list.length){g.innerHTML=`<div class="empty" style="grid-column:1/-1">לא מצאתי את המילה הזאת 🧐<br><br><button class="btn p" onclick="openForm(null,'${esc(state.q.trim())}')">להוסיף אותה למילון שלי?</button></div>`;return}
+  if(!list.length){
+    const existsElsewhere=q&&all().some(w=>w.en.toLowerCase().includes(q)||plain(w.he).includes(plain(state.q.trim())));
+    const empty=document.createElement('div');empty.className='empty';empty.style.gridColumn='1/-1';g.replaceChildren(empty);
+    const message=document.createElement('p');message.textContent=existsElsewhere?'יש מילים מתאימות במילון, אך הן מוסתרות בגלל הסינון.':q?'המילה הזאת עוד לא במילון שלך 🧐':'אין מילים בקבוצה שבחרת.';empty.append(message);
+    if(existsElsewhere||!q){const reset=document.createElement('button');reset.className='btn p';reset.textContent='הצגת כל המילים';reset.onclick=()=>{state.cat=null;state.mineOnly=false;state.letter=null;render()};empty.append(reset)}
+    else {const lookup=document.createElement('button');lookup.className='btn p';lookup.textContent='חיפוש תרגום והצעת קבוצות';lookup.onclick=()=>window.MissingWords.start(state.q.trim());empty.append(lookup)}
+    return;
+  }
   g.innerHTML=list.map((w,i)=>{const c=color(w);const pic=w.img?`<img src="${esc(w.img)}" alt="" loading="lazy">`:(w.num?`<div class="num en">${esc(w.num)}</div>`:'');
     return `<div class="card${w.mine?' mine':''}${w.img?' pic':''}" style="--c:${c}" data-i="${i}"><div class="cat">${esc(w.cats.join(' + '))}</div>${pic}<div class="w">${wordHTML(w.en)}</div><div class="he">${esc(w.he)}</div>${w.mine?'<div class="badge">⭐</div>':''}${hasVideo(w)&&!w.mine?'<div class="badge">🎬</div>':''}${hasVideo(w)&&w.mine?'<div class="badge" style="left:30px">🎬</div>':''}</div>`}).join('');
   g.querySelectorAll('.card').forEach(el=>el.onclick=()=>openDetail(list[+el.dataset.i]));
@@ -252,5 +268,7 @@ $('#menuBtn').onclick=openSettings;
 $('#q').oninput=e=>{state.q=e.target.value;render()};
 render();
 </script>
+<script src="missing-word-ui.js?v=1"></script>
 </body>
 </html>
+
