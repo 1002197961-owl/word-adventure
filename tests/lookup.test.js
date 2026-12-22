@@ -32,7 +32,7 @@ test('returns translation and groups even if the optional definition service fai
     if (url.includes('dictionaryapi')) throw new Error('offline');
     return response({responseStatus:200,responseData:{translatedText:'קיפוד'}});
   };
-  assert.deepEqual(await W.lookup('hedgehog',options),{en:'hedgehog',he:'קיפוד',cats:['בעלי חיים']});
+  assert.deepEqual(await W.lookup('hedgehog',options),{en:'hedgehog',he:'קיפוד',cats:['בעלי חיים'],newGroup:null});
   const firstCount = count;
   await W.lookup('HEDGEHOG',options);assert.equal(count,firstCount);
 });
@@ -49,4 +49,22 @@ test('rejects provider quota and untranslated English, rather than inventing a t
 test('aborted searches never return a new suggestion', async () => {
   const c = new AbortController(); c.abort();
   await assert.rejects(W.lookup('porcupine',{...options,signal:c.signal}),{name:'AbortError'});
+});
+
+test('proposes Plants for cactus and reuses it after the group exists', async () => {
+  const group = W.proposeGroup('cactus',[],DICT.cats);
+  assert.equal(group.name,'צמחים'); assert.equal(group.en,'Plants');
+  const cats={...DICT.cats,[group.name]:group};
+  assert.equal(W.proposeGroup('cactus',[],cats),null);
+  assert.ok(W.suggestCategories('cactus','קקטוס',[],cats,[]).includes('צמחים'));
+  assert.equal(W.proposeGroup('unknownword',[],DICT.cats),null);
+});
+test('validates new groups and rejects executable names, unsafe keys and color injection', () => {
+  assert.deepEqual(W.validGroup({name:'  צמחים  ',en:'Plants',color:'#4b8d50'}),{name:'צמחים',en:'Plants',color:'#4b8d50'});
+  assert.equal(W.validGroup({name:'<img src=x>'}),null);
+  assert.equal(W.validGroup({name:'__proto__'}),null);
+  assert.equal(W.validGroup({name:'constructor'}),null);
+  assert.equal(W.validGroup({name:'a'.repeat(41)}),null);
+  assert.equal(W.validGroup({name:'צמחים',color:'red;display:none'}).color,'#298c87');
+  assert.equal(W.findGroup({'צמחים':{}},'  צמחים  '),'צמחים');
 });

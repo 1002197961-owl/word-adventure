@@ -155,11 +155,25 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <div class="toast" id="toast"></div>
 
 <script src="data.js"></script>
-<script src="word-lookup.js?v=1"></script>
+<script src="word-lookup.js?v=2"></script>
 <script>
-const D=window.DICT, CATS=D.cats, LET=D.letters;
+const D=window.DICT, CATS=Object.assign(Object.create(null),D.cats), LET=D.letters;
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem('dict.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('dict.'+k,JSON.stringify(v));return true}catch(e){toast('אין מקום לשמירה במכשיר');return false}}};
 let mine=LS.get('mine',[]), myVideos=LS.get('videos',{});
+let personalGroups=[];
+for(const candidate of (Array.isArray(LS.get('groups',[]))?LS.get('groups',[]):[])){
+  const group=WordLookup.validGroup(candidate);
+  if(group&&!WordLookup.findGroup(CATS,group.name)){personalGroups.push(group);CATS[group.name]={en:group.en,color:group.color}}
+}
+function savePersonalEntry(word,newGroup){
+  const group=newGroup?WordLookup.validGroup(newGroup):null;
+  if(newGroup&&!group)return false;
+  const previous=personalGroups, next=group?[...previous,group]:previous;
+  if(group&&!LS.set('groups',next))return false;
+  if(!LS.set('mine',mine.concat(word))){if(group)LS.set('groups',previous);return false}
+  if(group){personalGroups=next;CATS[group.name]={en:group.en,color:group.color}}
+  mine=mine.concat(word);return true;
+}
 let state={q:'',letter:null,cat:null,mineOnly:false};
 const $=s=>document.querySelector(s);
 const plain=s=>String(s||'').replace(/[\u0591-\u05C7]/g,'');
@@ -260,15 +274,39 @@ $('#fSave').onclick=()=>{
 };
 function openSettings(){$('#sName').value=LS.get('name','');$('#key').innerHTML=Object.entries(CATS).map(([he,c])=>`<div style="--c:${c.color}"><b>${esc(he)}</b><span class="en">${esc(c.en)}</span></div>`).join('');open('#settings')}
 $('#sSave').onclick=()=>{LS.set('name',$('#sName').value.trim());hello();toast('נשמר ✔️')};
-$('#exp').onclick=()=>{const blob=new Blob([JSON.stringify({name:LS.get('name',''),mine,videos:myVideos},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-dictionary-backup.json';a.click()};
+$('#exp').onclick=()=>{const blob=new Blob([JSON.stringify({name:LS.get('name',''),mine,groups:personalGroups,videos:myVideos},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-dictionary-backup.json';a.click()};
 $('#impBtn').onclick=()=>$('#imp').click();
-$('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);const have=new Set(mine.map(w=>w.en.toLowerCase()));(o.mine||[]).forEach(w=>{if(!have.has(w.en.toLowerCase()))mine.push(w)});myVideos={...(o.videos||{}),...myVideos};if(o.name&&!LS.get('name',''))LS.set('name',o.name);LS.set('mine',mine);LS.set('videos',myVideos);render();toast('הגיבוי נטען ✔️')}catch(err){toast('הקובץ לא תקין')}})};
+$('#imp').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  f.text().then(t=>{try{
+    const o=JSON.parse(t), groups=[...personalGroups], available=Object.assign(Object.create(null),CATS), aliases=new Map();
+    for(const candidate of (Array.isArray(o.groups)?o.groups:[])){
+      const group=WordLookup.validGroup(candidate);if(!group)continue;
+      const existing=WordLookup.findGroup(available,group.name);
+      if(existing){aliases.set(group.name,existing);continue}
+      groups.push(group);available[group.name]={en:group.en,color:group.color};
+    }
+    const have=new Set(all().map(w=>WordLookup.normalize(w.en))), next=[...mine];
+    for(const w of (Array.isArray(o.mine)?o.mine:[])){
+      if(!w||!WordLookup.isEnglish(w.en)||typeof w.he!=='string'||!Array.isArray(w.cats))continue;
+      const cats=[...new Set(w.cats.map(c=>aliases.get(c)||WordLookup.findGroup(available,c)).filter(Boolean))].slice(0,2);
+      if(!cats.length||have.has(WordLookup.normalize(w.en)))continue;
+      next.push({...w,cats});have.add(WordLookup.normalize(w.en));
+    }
+    if(!LS.set('groups',groups))return;
+    if(!LS.set('mine',next)){LS.set('groups',personalGroups);return}
+    personalGroups=groups;Object.assign(CATS,available);mine=next;
+    myVideos={...(o.videos||{}),...myVideos};
+    if(o.name&&!LS.get('name',''))LS.set('name',o.name);
+    LS.set('videos',myVideos);render();toast('הגיבוי נטען ✔️');
+  }catch(err){toast('הקובץ לא תקין')}});
+};
 $('#addBtn').onclick=()=>openForm(null,state.q.trim());
 $('#menuBtn').onclick=openSettings;
 $('#q').oninput=e=>{state.q=e.target.value;render()};
 render();
 </script>
-<script src="missing-word-ui.js?v=1"></script>
+<script src="missing-word-ui.js?v=2"></script>
 </body>
 </html>
 

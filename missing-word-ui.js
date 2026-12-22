@@ -10,7 +10,7 @@
   const body = sheet.querySelector('#suggestionBody');
   const closeButton = sheet.querySelector('#suggestionClose');
   const dismissed = new Set();
-  let timer, controller, serial = 0, currentQuery = '', selected = [], suggested = [], result;
+  let timer, controller, serial = 0, currentQuery = '', selected = [], suggested = [], result, draftGroup=null;
   const isOpen = () => sheet.classList.contains('open');
   function cancelRequest() { clearTimeout(timer); controller?.abort(); controller = null; serial++; }
   function closeSuggestion() {
@@ -52,7 +52,7 @@
   }
   async function start(query) {
     cancelRequest(); currentQuery = String(query).trim(); result = null;
-    selected = []; suggested = [];
+    selected = []; suggested = []; draftGroup=null;
     open('#wordSuggestion'); closeButton.focus();
     if (!W.eligible(W.normalize(currentQuery))) {
       body.innerHTML = '<p>כתבו מילה או ביטוי קצר בעברית או באנגלית כדי לקבל הצעה.</p>';
@@ -64,11 +64,11 @@
     controller = new AbortController();
     const request = serial;
     try {
-      const found = await W.lookup(currentQuery, {cats:CATS, words:D.words, signal:controller.signal});
+      const found = await W.lookup(currentQuery, {cats:CATS, words:all(), signal:controller.signal});
       if (request !== serial || !isOpen()) return;
       const duplicate = exactWord(found.en);
       if (duplicate) { showExisting(duplicate); return; }
-      result = found; selected = [...found.cats]; suggested = [...found.cats];
+      result = found; draftGroup=found.newGroup||null; suggested=[...found.cats,...(draftGroup?[draftGroup.name]:[])]; selected=[...suggested];
       showSuggestion();
     } catch (error) {
       if (request !== serial || !isOpen()) return;
@@ -82,26 +82,33 @@
       <label for="suggestionEn">המילה באנגלית</label><input class="f en" id="suggestionEn" dir="ltr" maxlength="80" autocomplete="off" spellcheck="false" value="${esc(result.en)}">
       <label for="suggestionHe">תרגום מוצע לעברית</label><input class="f" id="suggestionHe" dir="rtl" maxlength="250" autocomplete="off" value="${esc(result.he)}">
       <p class="hint">תרגום אוטומטי יכול להשתנות לפי ההקשר. אפשר לתקן את ההצעה.</p>
-      <label>שיוך אפשרי לקבוצות הקיימות · עד שתי קבוצות</label>
+      <label>שיוך אפשרי לקבוצות מילים · עד שתי קבוצות</label>
       <div id="suggestedGroups" class="catpick"></div>
       <p id="suggestionGroupHint" class="hint"></p>
       <details id="otherGroups"><summary>בחירת קבוצה אחרת</summary><div id="allSuggestionGroups" class="catpick"></div></details>
+      <details id="newGroupControls"><summary>＋ יצירת קבוצה חדשה</summary>
+        <label for="newGroupName">שם הקבוצה בעברית</label><input class="f" id="newGroupName" maxlength="40" placeholder="למשל: צמחים">
+        <label for="newGroupEnglish">שם באנגלית (לא חובה)</label><input class="f en" id="newGroupEnglish" maxlength="60" placeholder="Plants">
+        <div class="row"><button class="btn" type="button" id="stageNewGroup">שימוש בקבוצה הזאת</button></div>
+      </details>
       <p id="suggestionError" class="suggestion-error" role="alert"></p>
       <div class="row"><button class="btn p" id="suggestionSave" type="button">＋ הוספה אוטומטית למילון שלי</button><button class="btn" id="suggestionLater" type="button">אולי אחר כך</button></div>
       <p class="hint">ההוספה נשמרת במכשיר הזה. תרגום: MyMemory; הצעת קבוצות לפי המילון ומידע מילוני מ־Free Dictionary API כשזמין.</p>`;
     if (!suggested.length) $('#otherGroups').open = true;
     renderGroups();
+    $('#stageNewGroup').onclick=stageGroup;
+    if(!suggested.length)$('#newGroupControls').open=true;
     $('#suggestionSave').onclick = save;
     $('#suggestionLater').onclick = closeSuggestion;
     $('#suggestionEn').addEventListener('input', () => {
       // If spelling changes, the old category suggestion is no longer reliable.
-      selected = []; suggested = []; $('#otherGroups').open = true; renderGroups();
+      selected = []; suggested = []; draftGroup=null; $('#otherGroups').open = true; renderGroups();
     });
   }
   function renderGroups() {
     const createChip = cat => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (selected.includes(cat) ? ' on' : '');
-      b.style.setProperty('--c', CATS[cat].color); b.textContent = cat;
+      b.style.setProperty('--c', (CATS[cat]||draftGroup).color); b.textContent=cat+(draftGroup?.name===cat?' · קבוצה חדשה':'');
       b.setAttribute('aria-pressed', String(selected.includes(cat)));
       b.onclick = () => {
         if (selected.includes(cat)) selected = selected.filter(x => x !== cat);
@@ -113,22 +120,32 @@
     };
     $('#suggestedGroups').replaceChildren(...suggested.map(createChip));
     $('#allSuggestionGroups').replaceChildren(...Object.keys(CATS).filter(c => !suggested.includes(c)).map(createChip));
-    $('#suggestionGroupHint').textContent = suggested.length ? 'אלה הצעות בלבד. אפשר לשנות את השיוך לפני ההוספה.' : 'לא נמצא שיוך ברור. בחרו קבוצה מתאימה מהרשימה.';
+    $('#suggestionGroupHint').textContent = draftGroup&&selected.includes(draftGroup.name)?'הקבוצה החדשה תיווצר יחד עם הוספת המילה. אפשר לשנות את השיוך.':suggested.length?'אלה הצעות בלבד. אפשר לשנות את השיוך לפני ההוספה.':'לא נמצא שיוך ברור. אפשר לבחור קבוצה קיימת או ליצור חדשה.';
     $('#suggestionSave').disabled = selected.length === 0;
+  }
+  function stageGroup() {
+    const group=W.validGroup({name:$('#newGroupName').value,en:$('#newGroupEnglish').value,color:'#298c87'});
+    if(!group){$('#suggestionError').textContent='כתבו שם קבוצה תקין, עד 40 תווים.';return}
+    const existing=W.findGroup(CATS,group.name), previous=draftGroup?.name;
+    const nextSelected=selected.filter(c=>c!==previous), nextSuggested=suggested.filter(c=>c!==previous);
+    const name=existing||group.name;
+    if(!nextSelected.includes(name)&&nextSelected.length>=2){$('#suggestionError').textContent='בטלו בחירה של קבוצה אחת לפני הוספת קבוצה אחרת.';return}
+    draftGroup=existing?null:group;
+    selected=[...new Set([...nextSelected,name])];suggested=[...new Set([...nextSuggested,name])];
+    $('#suggestionError').textContent='';$('#newGroupControls').open=false;renderGroups();
   }
   function save() {
     const en = W.normalize($('#suggestionEn').value), he = $('#suggestionHe').value.trim();
     const error = $('#suggestionError');
     if (!W.isEnglish(en)) { error.textContent = 'בדקו שהמילה כתובה באנגלית.'; return; }
     if (!/[\u05d0-\u05ea]/.test(he)) { error.textContent = 'כתבו תרגום בעברית לפני ההוספה.'; return; }
-    const cats = selected.filter(c => Object.hasOwn(CATS, c)).slice(0, 2);
+    const cats = selected.filter(c => Object.hasOwn(CATS, c)||draftGroup?.name===c).slice(0,2);
     if (!cats.length) { error.textContent = 'בחרו לפחות קבוצה אחת.'; return; }
     const duplicate = all().find(w => W.normalize(w.en) === en);
     if (duplicate) { showExisting(duplicate); return; }
     const word = {id:Date.now(), en, he, cats, added:new Date().toISOString().slice(0,10)};
-    const next = mine.concat(word);
-    if (!LS.set('mine', next)) { error.textContent = 'המילה לא נשמרה. בדקו שיש מקום פנוי במכשיר או נסו בדפדפן אחר.'; return; }
-    mine = next;
+    const newGroup=draftGroup&&cats.includes(draftGroup.name)&&!Object.hasOwn(CATS,draftGroup.name)?draftGroup:null;
+    if (!savePersonalEntry(word,newGroup)) { error.textContent = 'המילה לא נשמרה. בדקו שיש מקום פנוי במכשיר או נסו בדפדפן אחר.'; return; }
     state.cat = null; state.mineOnly = false; state.letter = en[0].toUpperCase();
     state.q = en; $('#q').value = en;
     closeSuggestion(); render(); openDetail({...word, mine:true}); toast('המילה נוספה למילון שלך! ⭐');

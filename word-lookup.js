@@ -25,6 +25,28 @@
     'צבעים וצורות': ['color','colour','geometric','polygon','triangle','rectangle','hexagon','octagon','oval','sphere','cube','cylinder','purple','violet','turquoise','crimson','scarlet','magenta','beige','maroon','navy','silver','golden'],
     'מספרים': ['number','numeral','integer','fraction','ordinal','million','billion','trillion','dozen','hundred','thousand','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety']
   };
+  const groupThemes = [
+    {name:'צמחים', en:'Plants', color:'#4b8d50', terms:['plant','tree','flower','shrub','succulent','cactus','cacti','fern','moss','bamboo','rose','tulip','sunflower','orchid','daisy','oak','pine','palm','bush','aloe']},
+    {name:'מוזיקה', en:'Music', color:'#9861a8', terms:['music','musical','musical instrument','melody','guitar','piano','violin','flute','saxophone','trumpet','drum','cello','harp']},
+    {name:'מזג אוויר', en:'Weather', color:'#4a8fa8', terms:['weather','rain','snow','hail','storm','thunder','lightning','rainbow','cloud','fog','wind','tornado','hurricane','drizzle']},
+    {name:'ספורט', en:'Sports', color:'#cd7b29', terms:['sport','athletic','athletics','basketball','football','soccer','tennis','volleyball','gymnastics','badminton','hockey','baseball']}
+  ];
+  groupThemes.forEach(g => { rules[g.name] = g.terms; });
+  function validGroup(group) {
+    if (!group || typeof group !== 'object' || typeof group.name !== 'string') return null;
+    const name = group.name.trim().replace(/\s+/g,' ');
+    if (!/^[\p{L}\p{N}][\p{L}\p{N} ,&'’־-]{0,39}$/u.test(name) || ['__proto__','constructor','prototype'].includes(name.toLowerCase())) return null;
+    const en = typeof group.en === 'string' && /^[a-z][a-z ,&'’-]{0,59}$/i.test(group.en.trim()) ? group.en.trim() : '';
+    return {name, en, color:/^#[0-9a-f]{6}$/i.test(group.color || '') ? group.color : '#298c87'};
+  }
+  function findGroup(cats, name) { return Object.keys(cats).find(c => plain(c) === plain(name)); }
+  function proposeGroup(en, entries, cats) {
+    const word = normalize(en);
+    const definitions = (Array.isArray(entries) ? entries : []).filter(e => normalize(e.word) === word).flatMap(e => e.meanings || []).flatMap(m => (m.definitions || []).slice(0,2)).slice(0,3).map(d => normalize(d.definition));
+    const theme = groupThemes.find(g => g.terms.some(t => hasTerm(word,t))) || groupThemes.find(g => g.terms.some(t => definitions.some(d => hasTerm(d,t))));
+    if (!theme || findGroup(cats, theme.name)) return null;
+    return {name:theme.name, en:theme.en, color:theme.color};
+  }
   const hasTerm = (text, term) => (' ' + text.replace(/[^a-z0-9' -]+/g, ' ') + ' ').includes(' ' + term + ' ');
   function suggestCategories(en, he, entries, cats, words) {
     const scores = new Map();
@@ -93,7 +115,12 @@
       if (cache.size >= 50) cache.delete(cache.keys().next().value);
       cache.set(q, result);
     }
-    return {en:result.en, he:result.he, cats:suggestCategories(result.en, result.he, result.definitions, cats || {}, words || [])};
+    const groups = cats || {};
+    const newGroup = proposeGroup(result.en, result.definitions, groups);
+    let suggested = suggestCategories(result.en, result.he, result.definitions, groups, words || []);
+    // A more specific missing theme takes precedence over the broad objects group.
+    if (newGroup) suggested = suggested.filter(c => c !== 'בית, חפצים ולימודים').slice(0,1);
+    return {en:result.en, he:result.he, cats:suggested, newGroup};
   }
-  root.WordLookup = {normalize, plain, eligible, isEnglish, lookup, suggestCategories};
+  root.WordLookup = {normalize, plain, eligible, isEnglish, lookup, suggestCategories, validGroup, findGroup, proposeGroup};
 })(typeof window === 'undefined' ? globalThis : window);
